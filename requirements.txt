@@ -2,3 +2,5 @@ Flask==3.1.0
 pandas==2.2.3
 pymongo==4.10.1
 python-dateutil==2.9.0.post0
+
+pyodbc; sys_platform == 'win32'
