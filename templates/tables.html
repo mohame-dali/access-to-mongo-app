@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Select Table to Convert</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .messages { color: red; margin-bottom: 20px; }
+        ul { list-style-type: none; padding: 0; }
+        li { margin: 10px 0; }
+        a { text-decoration: none; color: #0066cc; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <h1>Tables in {{ filename }}</h1>
+    <div class="messages">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul>
+                {% for message in messages %}
+                    <li>{{ message }}</li>
+                {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+    </div>
+    <p>Select a table to convert:</p>
+    <ul>
+        {% for table in tables %}
+            <li>
+                <a href="{{ url_for('convert_table', filename=filename, table_name=table) }}">
+                    {{ table }}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+    <p><a href="{{ url_for('index') }}">← Back to upload</a></p>
+</body>
+</html>

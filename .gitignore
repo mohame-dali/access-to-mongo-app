@@ -1,0 +1,39 @@
+
+# Python virtual environment
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Application configuration (review before committing)
+config.txt
+app.txt
+
+# Backups and uploaded files
+backups/
+uploads/
+
+# Java / Python dependencies and temporary files
+*.jar
+*.class
+*.log
+*.tmp
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+dist/

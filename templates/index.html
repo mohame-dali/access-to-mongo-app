@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Access to MongoDB Converter</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .messages { color: red; margin-bottom: 20px; }
+        form { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Convert Access Database to MongoDB</h1>
+    <div class="messages">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul>
+                {% for message in messages %}
+                    <li>{{ message }}</li>
+                {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+    </div>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('index') }}">
+        <input type="file" name="file" accept=".mdb,.accdb" required>
+        <button type="submit">Upload Access Database</button>
+    </form>
+</body>
+</html>
