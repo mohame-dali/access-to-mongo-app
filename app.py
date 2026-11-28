@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, flash
 import os
+import shutil
 import pandas as pd
 import subprocess
 import tempfile
@@ -9,6 +10,11 @@ import datetime
 from datetime import datetime as dt
 import dateutil.parser
 import logging
+
+try:
+    import pyodbc
+except ImportError:
+    pyodbc = None
 
 logging.basicConfig(
     level=logging.INFO,
@@ -40,6 +46,18 @@ DEPARTMENT_IDS = {
     'RH': '6864f35981b2c3f0ede81214',
     'OSM': '6864f3d581b2c3f0ede81258'
 }
+
+def _get_windows_access_conn(filepath):
+    if pyodbc is None:
+        raise Exception("pyodbc is not installed. Run: pip install pyodbc")
+    drivers = [d for d in pyodbc.drivers() if 'Access' in d]
+    if not drivers:
+        raise Exception(
+            "Microsoft Access ODBC driver not found. "
+            "Install Microsoft Access Database Engine 2016 Redistributable (64-bit)."
+        )
+    conn_str = f"DRIVER={{{drivers[0]}}};DBQ={os.path.abspath(filepath)};"
+    return pyodbc.connect(conn_str)
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
@@ -77,9 +95,19 @@ def index():
     return render_template('index.html')
 
 def get_access_tables(filepath):
+    if os.name == 'nt' and not shutil.which('mdb-tables'):
+        try:
+            with _get_windows_access_conn(filepath) as conn:
+                cursor = conn.cursor()
+                return [row.table_name for row in cursor.tables(tableType='TABLE')]
+        except Exception as e:
+            raise Exception(f"Error getting tables: {str(e)}")
+
     try:
-        result = subprocess.run(['mdb-tables', '-1', filepath], 
-                              capture_output=True, text=True, check=True)
+        result = subprocess.run(
+            ['mdb-tables', '-1', filepath],
+            capture_output=True, text=True, check=True
+        )
         return [t.strip() for t in result.stdout.split('\n') if t.strip()]
     except subprocess.CalledProcessError as e:
         raise Exception(f"mdb-tools error: {e.stderr}")
@@ -87,12 +115,20 @@ def get_access_tables(filepath):
         raise Exception(f"Error getting tables: {str(e)}")
 
 def export_access_table(filepath, table_name):
+    if os.name == 'nt' and not shutil.which('mdb-export'):
+        try:
+            with _get_windows_access_conn(filepath) as conn:
+                return pd.read_sql(f"SELECT * FROM [{table_name}]", conn)
+        except Exception as e:
+            raise Exception(f"Error exporting table: {str(e)}")
+
+    temp_path = None
     try:
         with tempfile.NamedTemporaryFile(mode='w+', suffix='.csv', delete=False) as temp_file:
             temp_path = temp_file.name
         
         cmd = ['mdb-export', filepath, table_name]
-        with open(temp_path, 'w') as f:
+        with open(temp_path, 'w', encoding='utf-8') as f:
             subprocess.run(cmd, stdout=f, stderr=subprocess.PIPE, text=True, check=True)
         
         df = pd.read_csv(temp_path)
@@ -102,7 +138,7 @@ def export_access_table(filepath, table_name):
     except Exception as e:
         raise Exception(f"Error exporting table: {str(e)}")
     finally:
-        if os.path.exists(temp_path):
+        if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
 
 @app.route('/convert/<filename>/<table_name>')
