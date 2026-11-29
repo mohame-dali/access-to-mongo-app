@@ -59,9 +59,27 @@ def make_json_safe(obj):
     Recursively sanitize an object for JSON serialization.
     Handles ObjectId, datetime, numpy types, pandas NA/NaN, and nested structures.
     """
-    if obj is None or pd.isna(obj):
+    # Check for None first
+    if obj is None:
         return None
-    elif isinstance(obj, ObjectId):
+    
+    # Handle container types before pd.isna (which returns array for containers)
+    if isinstance(obj, dict):
+        return {str(k): make_json_safe(v) for k, v in obj.items()}
+    elif isinstance(obj, (list, tuple, set)):
+        return [make_json_safe(item) for item in obj]
+    elif isinstance(obj, np.ndarray):
+        return [make_json_safe(v) for v in obj.tolist()]
+    
+    # Now safely check scalar pd.isna
+    try:
+        if pd.isna(obj):
+            return None
+    except (TypeError, ValueError):
+        pass
+    
+    # Handle scalar types
+    if isinstance(obj, ObjectId):
         return str(obj)
     elif isinstance(obj, (datetime.datetime, datetime.date, pd.Timestamp)):
         if hasattr(obj, 'isoformat'):
@@ -76,10 +94,6 @@ def make_json_safe(obj):
         return bool(obj)
     elif isinstance(obj, str):
         return str(obj)
-    elif isinstance(obj, dict):
-        return {k: make_json_safe(v) for k, v in obj.items()}
-    elif isinstance(obj, (list, tuple)):
-        return [make_json_safe(item) for item in obj]
     else:
         # For any other type, try to convert to string
         try:
